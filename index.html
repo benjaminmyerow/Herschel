@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;600;700&family=Barlow:wght@400;500;600&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#140A02;--bg2:#1F1008;--bg3:#2A1810;
+  --border:#5C3418;--border-hi:#8B5228;
+  --accent:#C4823A;--accent-light:#E8A96A;--accent-dim:#7A4E22;
+  --text:#F2E0C8;--text-dim:#9A7255;--text-mute:#5A3C24;
+  --correct:#5DC45A;--correct-bg:rgba(93,196,90,.12);--correct-border:rgba(93,196,90,.35);
+  --wrong:#E05050;--wrong-bg:rgba(224,80,80,.1);--wrong-border:rgba(224,80,80,.3);
+  --easy:#5DC45A;--medium:#F5C842;--hard:#E0853A;--vhard:#C05050;
+  --star:#F5C842;
+}
+body{background:var(--bg);color:var(--text);font-family:'Barlow Condensed',sans-serif;min-height:100vh;
+  background-image:radial-gradient(ellipse at 20% 0%,rgba(196,130,58,.07) 0%,transparent 50%),radial-gradient(ellipse at 80% 100%,rgba(196,130,58,.05) 0%,transparent 50%),repeating-linear-gradient(0deg,transparent,transparent 60px,rgba(255,255,255,.015) 60px,rgba(255,255,255,.015) 61px);}
+.header{text-align:center;padding:1rem 1rem .75rem;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;background:rgba(20,10,2,.96);backdrop-filter:blur(12px)}
+.logo-row{display:flex;align-items:center;justify-content:center;gap:.6rem}
+.title{font-family:'Bebas Neue',sans-serif;font-size:clamp(2.4rem,8vw,3.8rem);letter-spacing:.08em;background:linear-gradient(135deg,#C4823A 0%,#F0C070 50%,#C4823A 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.subtitle{font-size:.75rem;color:var(--text-dim);letter-spacing:.16em;text-transform:uppercase;margin-top:.15rem}
+.header-meta{display:flex;justify-content:center;align-items:center;gap:1.2rem;margin-top:.5rem;font-size:.72rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em}
+.hm-val{color:var(--accent-light);font-weight:700}
+.hm-link{color:var(--accent);cursor:pointer;text-decoration:underline}
+.diff-legend{display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap;margin-top:.4rem;font-size:.64rem;letter-spacing:.07em;text-transform:uppercase}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.4rem;padding:.75rem .75rem 150px;max-width:960px;margin:0 auto}
+.card{background:var(--bg2);border:1.5px solid var(--border);border-radius:8px;padding:.6rem .7rem;cursor:pointer;transition:border-color .18s,background .18s,box-shadow .18s;position:relative;overflow:hidden;user-select:none}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2.5px;background:transparent;transition:background .2s}
+.card.active{border-color:var(--accent);background:var(--bg3);box-shadow:0 0 0 1px rgba(196,130,58,.2),0 6px 24px rgba(196,130,58,.1)}
+.card.active::before{background:linear-gradient(90deg,var(--accent),var(--accent-light),var(--accent))}
+.card.solved{border-color:var(--correct-border);background:rgba(93,196,90,.06);cursor:default}
+.card.solved::before{background:var(--correct)}
+.card.revealed{border-color:var(--wrong-border);background:rgba(224,80,80,.07);cursor:default}
+.card.revealed::before{background:var(--wrong)}
+.card.shaking{animation:shake .42s ease}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.card-num{position:absolute;top:.3rem;right:.5rem;font-family:'Bebas Neue',sans-serif;font-size:1.8rem;color:rgba(255,255,255,.035);line-height:1;pointer-events:none}
+.card-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:.3rem;gap:.3rem}
+.pos{font-family:'Bebas Neue',sans-serif;font-size:.6rem;padding:.08rem .35rem;border-radius:4px;background:rgba(255,255,255,.06);color:var(--text-dim);letter-spacing:.08em;flex-shrink:0}
+.badges{display:flex;gap:.22rem;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.era{font-size:.53rem;letter-spacing:.09em;text-transform:uppercase;padding:.08rem .3rem;border-radius:4px;font-weight:700;flex-shrink:0}
+.era-current{background:rgba(100,160,255,.12);color:#80B8FF;border:1px solid rgba(100,160,255,.25)}
+.era-former{background:rgba(255,200,80,.1);color:#F5C842;border:1px solid rgba(255,200,80,.22)}
+.diff{font-size:.52rem;letter-spacing:.07em;text-transform:uppercase;padding:.08rem .3rem;border-radius:4px;font-weight:700;flex-shrink:0}
+.diff-1{background:rgba(93,196,90,.12);color:var(--easy);border:1px solid rgba(93,196,90,.25)}
+.diff-2{background:rgba(245,200,66,.1);color:var(--medium);border:1px solid rgba(245,200,66,.25)}
+.diff-3{background:rgba(224,133,58,.12);color:var(--hard);border:1px solid rgba(224,133,58,.25)}
+.diff-4{background:rgba(192,80,80,.12);color:var(--vhard);border:1px solid rgba(192,80,80,.25)}
+.pname{font-family:'Bebas Neue',sans-serif;font-size:1.15rem;letter-spacing:.04em;line-height:1.05;color:var(--text)}
+.team-row{display:flex;align-items:center;gap:.35rem;margin-top:.04rem}
+.team-logo{width:18px;height:18px;object-fit:contain;flex-shrink:0;border-radius:2px}
+.pteam{font-size:.65rem;color:var(--text-dim);letter-spacing:.06em;text-transform:uppercase}
+/* STARS */
+.stars-row{display:flex;align-items:center;gap:.18rem;margin-top:.35rem}
+.star{font-size:.75rem;line-height:1;opacity:.9}
+.star-label{font-size:.58rem;color:var(--text-mute);letter-spacing:.08em;text-transform:uppercase;margin-left:.25rem}
+/* answer area */
+.answer-area{margin-top:.4rem;border-top:1px solid rgba(255,255,255,.06);padding-top:.38rem}
+.guess-wrong{font-size:.68rem;color:#F5A5A5;text-decoration:line-through;letter-spacing:.05em;margin-bottom:.18rem;opacity:.8}
+.answer{font-size:.88rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase}
+.answer.ok{color:var(--correct)}
+.answer.bad{color:var(--wrong)}
+.answer-stars{font-size:.78rem;margin-left:.35rem}
+.answer-note{font-size:.62rem;color:var(--text-dim);margin-top:.18rem;letter-spacing:.04em}
+/* card footer */
+.card-footer{display:flex;align-items:center;justify-content:space-between;margin-top:.38rem}
+.one-guess-label{font-size:.58rem;color:var(--text-mute);letter-spacing:.1em;text-transform:uppercase;display:flex;align-items:center;gap:.28rem}
+.og-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12)}
+.giveup-btn{font-size:.58rem;letter-spacing:.08em;text-transform:uppercase;color:var(--text-mute);background:transparent;border:1px solid var(--text-mute);border-radius:4px;padding:.14rem .42rem;cursor:pointer;transition:all .15s;font-family:'Barlow Condensed',sans-serif;white-space:nowrap}
+.giveup-btn:hover{color:var(--wrong);border-color:var(--wrong);background:rgba(224,80,80,.08)}
+/* INPUT */
+.input-area{position:fixed;bottom:0;left:0;right:0;background:rgba(20,10,2,.97);backdrop-filter:blur(16px);border-top:1px solid var(--border);padding:.8rem 1rem .9rem;z-index:100}
+.input-inner{max-width:580px;margin:0 auto}
+.guessing-for{font-size:.68rem;color:var(--text-dim);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.3rem;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.gname{color:var(--accent-light);font-weight:700}
+.input-row{display:flex;gap:.4rem;position:relative}
+.cinput{flex:1;background:var(--bg3);border:1.5px solid var(--border);border-radius:8px;color:var(--text);font-family:'Barlow Condensed',sans-serif;font-size:1.05rem;padding:.58rem .9rem;outline:none;transition:border-color .18s;letter-spacing:.04em;-webkit-appearance:none}
+.cinput:focus{border-color:var(--accent)}
+.cinput::placeholder{color:var(--text-mute)}
+.sbtn{background:var(--accent);color:#0D0500;border:none;border-radius:8px;padding:.58rem 1.05rem;font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:.08em;cursor:pointer;transition:background .18s,transform .1s;white-space:nowrap;flex-shrink:0}
+.sbtn:hover{background:var(--accent-light)}
+.sbtn:active{transform:scale(.97)}
+.suggestions{position:absolute;bottom:calc(100% + 6px);left:0;right:98px;background:#261408;border:1.5px solid var(--border-hi);border-radius:8px;overflow:hidden;z-index:200;box-shadow:0 -10px 30px rgba(0,0,0,.5);max-height:220px;overflow-y:auto}
+.sug{padding:.5rem .9rem;cursor:pointer;font-size:.9rem;letter-spacing:.04em;color:var(--text);transition:background .1s;border-bottom:1px solid rgba(255,255,255,.04)}
+.sug:last-child{border-bottom:none}
+.sug:hover,.sug.hi{background:rgba(196,130,58,.15);color:var(--accent-light)}
+.meta-row{display:flex;align-items:center;gap:.6rem;margin-top:.32rem;font-size:.68rem;color:var(--text-mute);letter-spacing:.06em;text-transform:uppercase}
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);z-index:300;display:flex;align-items:center;justify-content:center;padding:1rem;animation:fi .25s ease}
+@keyframes fi{from{opacity:0}to{opacity:1}}
+.modal{background:var(--bg2);border:1.5px solid var(--border);border-radius:16px;padding:1.6rem;max-width:420px;width:100%;max-height:90vh;overflow-y:auto;animation:su .28s ease}
+@keyframes su{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.modal-logo-row{display:flex;align-items:center;justify-content:center;gap:.5rem;margin-bottom:.1rem}
+.modal-title{font-family:'Bebas Neue',sans-serif;font-size:2.6rem;letter-spacing:.1em;background:linear-gradient(135deg,#C4823A,#F0C070);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+.modal-day{text-align:center;color:var(--text-dim);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;margin:.2rem 0 .5rem}
+.modal-score{text-align:center;font-family:'Bebas Neue',sans-serif;font-size:3.6rem;line-height:1;margin:.2rem 0 .3rem}
+.modal-score-label{text-align:center;font-size:.68rem;color:var(--text-dim);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.6rem}
+.sc-n{color:var(--text)}.sc-d{color:var(--text-dim);font-size:2.2rem}
+.emoji-row{display:flex;flex-wrap:wrap;gap:.22rem;justify-content:center;margin:.4rem 0 .9rem;font-size:1.3rem}
+.modal-legend{display:flex;gap:.6rem;justify-content:center;font-size:.65rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.07em;flex-wrap:wrap}
+.res-list{border-top:1px solid var(--border);padding-top:.5rem;margin-top:.8rem}
+.res-row{display:flex;justify-content:space-between;align-items:center;padding:.38rem 0;border-bottom:1px solid rgba(255,255,255,.04);gap:.5rem}
+.res-row:last-child{border-bottom:none}
+.res-left{display:flex;align-items:center;gap:.4rem;flex:1;min-width:0}
+.res-logo{width:20px;height:20px;object-fit:contain;flex-shrink:0}
+.rp{color:var(--text);font-size:.8rem}
+.res-right{display:flex;flex-direction:column;align-items:flex-end;gap:.1rem;flex-shrink:0}
+.rc{font-weight:700;letter-spacing:.07em;text-transform:uppercase;font-size:.72rem}
+.rc.ok{color:var(--correct)}.rc.bad{color:var(--wrong)}
+.rc-stars{font-size:.7rem}
+.share-btn{width:100%;background:var(--accent);color:#0D0500;border:none;border-radius:10px;padding:.78rem;font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:.1em;cursor:pointer;margin-top:1rem;transition:background .18s}
+.share-btn:hover{background:var(--accent-light)}
+.next-txt{text-align:center;margin-top:.6rem;font-size:.72rem;color:var(--text-mute);letter-spacing:.06em}
+/* CONFIRM */
+.confirm-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:400;display:flex;align-items:center;justify-content:center;padding:1rem}
+.confirm-box{background:var(--bg2);border:1.5px solid var(--border-hi);border-radius:12px;padding:1.4rem 1.6rem;max-width:300px;width:100%;text-align:center}
+.confirm-title{font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.06em;color:var(--text);margin-bottom:.35rem}
+.confirm-sub{font-size:.8rem;color:var(--text-dim);margin-bottom:1rem;line-height:1.45}
+.confirm-name{color:var(--accent-light);font-weight:700}
+.confirm-btns{display:flex;gap:.6rem;justify-content:center}
+.confirm-yes{background:var(--wrong);color:#fff;border:none;border-radius:7px;padding:.55rem 1.2rem;font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:.08em;cursor:pointer;transition:opacity .15s}
+.confirm-yes:hover{opacity:.82}
+.confirm-no{background:transparent;color:var(--text-dim);border:1px solid var(--border-hi);border-radius:7px;padding:.55rem 1.2rem;font-family:'Bebas Neue',sans-serif;font-size:.95rem;letter-spacing:.08em;cursor:pointer;transition:all .15s}
+.confirm-no:hover{border-color:var(--accent);color:var(--accent)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="confirm-portal"></div>
+<script>
+const LOGO=abbr=>`https://a.espncdn.com/i/teamlogos/nfl/500/${abbr}.png`;
+
+// colleges: array of {name, stars} sorted highest stars first (hardest = most stars)
+// single-school players just have one entry with stars:1
+const CURRENT=[
+  // ── EASY (tier 1) ───────────────────────────────────────────────────────
+  {name:"Patrick Mahomes",pos:"QB",team:"Kansas City Chiefs",abbr:"kc",colleges:[{name:"Texas Tech",stars:1}],tier:1},
+  {name:"Lamar Jackson",pos:"QB",team:"Baltimore Ravens",abbr:"bal",colleges:[{name:"Louisville",stars:1}],tier:1},
+  {name:"Josh Allen",pos:"QB",team:"Buffalo Bills",abbr:"buf",colleges:[{name:"Reedley College",stars:2},{name:"Wyoming",stars:1}],tier:1},
+  {name:"Justin Jefferson",pos:"WR",team:"Minnesota Vikings",abbr:"min",colleges:[{name:"LSU",stars:1}],tier:1},
+  {name:"Davante Adams",pos:"WR",team:"Las Vegas Raiders",abbr:"lv",colleges:[{name:"Fresno State",stars:1}],tier:1},
+  {name:"Travis Kelce",pos:"TE",team:"Kansas City Chiefs",abbr:"kc",colleges:[{name:"Cincinnati",stars:1}],tier:1},
+  {name:"Tyreek Hill",pos:"WR",team:"Miami Dolphins",abbr:"mia",colleges:[{name:"West Alabama",stars:2},{name:"Oklahoma State",stars:1}],tier:1},
+  {name:"Jalen Hurts",pos:"QB",team:"Philadelphia Eagles",abbr:"phi",colleges:[{name:"Alabama",stars:2},{name:"Oklahoma",stars:1}],tier:1},
+  {name:"CeeDee Lamb",pos:"WR",team:"Dallas Cowboys",abbr:"dal",colleges:[{name:"Oklahoma",stars:1}],tier:1},
+  {name:"Saquon Barkley",pos:"RB",team:"Philadelphia Eagles",abbr:"phi",colleges:[{name:"Penn State",stars:1}],tier:1},
+  {name:"Nick Bosa",pos:"DE",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"Ohio State",stars:1}],tier:1},
+  {name:"Micah Parsons",pos:"LB",team:"Dallas Cowboys",abbr:"dal",colleges:[{name:"Penn State",stars:1}],tier:1},
+  {name:"T.J. Watt",pos:"LB",team:"Pittsburgh Steelers",abbr:"pit",colleges:[{name:"Wisconsin",stars:1}],tier:1},
+  {name:"DeAndre Hopkins",pos:"WR",team:"Tennessee Titans",abbr:"ten",colleges:[{name:"Clemson",stars:1}],tier:1},
+  {name:"A.J. Brown",pos:"WR",team:"Philadelphia Eagles",abbr:"phi",colleges:[{name:"Ole Miss",stars:1}],tier:1},
+  {name:"Joe Burrow",pos:"QB",team:"Cincinnati Bengals",abbr:"cin",colleges:[{name:"Ohio State",stars:2},{name:"LSU",stars:1}],tier:1},
+  {name:"Justin Herbert",pos:"QB",team:"Los Angeles Chargers",abbr:"lac",colleges:[{name:"Oregon",stars:1}],tier:1},
+  {name:"Dak Prescott",pos:"QB",team:"Dallas Cowboys",abbr:"dal",colleges:[{name:"Mississippi State",stars:1}],tier:1},
+  {name:"Khalil Mack",pos:"LB",team:"Los Angeles Chargers",abbr:"lac",colleges:[{name:"Buffalo",stars:1}],tier:1},
+  {name:"Myles Garrett",pos:"DE",team:"Cleveland Browns",abbr:"cle",colleges:[{name:"Texas A&M",stars:1}],tier:1},
+  {name:"Derrick Henry",pos:"RB",team:"Baltimore Ravens",abbr:"bal",colleges:[{name:"Alabama",stars:1}],tier:1},
+  {name:"Ja'Marr Chase",pos:"WR",team:"Cincinnati Bengals",abbr:"cin",colleges:[{name:"LSU",stars:1}],tier:1},
+  {name:"Christian McCaffrey",pos:"RB",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"Stanford",stars:1}],tier:1},
+  {name:"Kirk Cousins",pos:"QB",team:"Minnesota Vikings",abbr:"min",colleges:[{name:"Michigan State",stars:1}],tier:1},
+  {name:"Matthew Stafford",pos:"QB",team:"Detroit Lions",abbr:"det",colleges:[{name:"Georgia",stars:1}],tier:1},
+  {name:"Aaron Rodgers",pos:"QB",team:"Green Bay Packers",abbr:"gb",colleges:[{name:"California",stars:1}],tier:1},
+  {name:"Stefon Diggs",pos:"WR",team:"Minnesota Vikings",abbr:"min",colleges:[{name:"Maryland",stars:1}],tier:1},
+  {name:"George Kittle",pos:"TE",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"Iowa",stars:1}],tier:1},
+  {name:"Jayden Daniels",pos:"QB",team:"Washington Commanders",abbr:"wsh",colleges:[{name:"Arizona State",stars:2},{name:"LSU",stars:1}],tier:1},
+  // ── MEDIUM (tier 2) ─────────────────────────────────────────────────────
+  {name:"Brock Purdy",pos:"QB",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"Iowa State",stars:1}],tier:2},
+  {name:"Tua Tagovailoa",pos:"QB",team:"Miami Dolphins",abbr:"mia",colleges:[{name:"Alabama",stars:1}],tier:2},
+  {name:"Justin Fields",pos:"QB",team:"Chicago Bears",abbr:"chi",colleges:[{name:"Georgia",stars:2},{name:"Ohio State",stars:1}],tier:2},
+  {name:"Garrett Wilson",pos:"WR",team:"New York Jets",abbr:"nyj",colleges:[{name:"Ohio State",stars:1}],tier:2},
+  {name:"Sauce Gardner",pos:"CB",team:"New York Jets",abbr:"nyj",colleges:[{name:"Cincinnati",stars:1}],tier:2},
+  {name:"Drake London",pos:"WR",team:"Atlanta Falcons",abbr:"atl",colleges:[{name:"USC",stars:1}],tier:2},
+  {name:"Amon-Ra St. Brown",pos:"WR",team:"Detroit Lions",abbr:"det",colleges:[{name:"USC",stars:1}],tier:2},
+  {name:"Jaylen Waddle",pos:"WR",team:"Miami Dolphins",abbr:"mia",colleges:[{name:"Alabama",stars:1}],tier:2},
+  {name:"Breece Hall",pos:"RB",team:"New York Jets",abbr:"nyj",colleges:[{name:"Iowa State",stars:1}],tier:2},
+  {name:"Sam LaPorta",pos:"TE",team:"Detroit Lions",abbr:"det",colleges:[{name:"Iowa",stars:1}],tier:2},
+  {name:"Cooper Kupp",pos:"WR",team:"Los Angeles Rams",abbr:"lar",colleges:[{name:"Eastern Washington",stars:1}],tier:2},
+  {name:"Maxx Crosby",pos:"DE",team:"Las Vegas Raiders",abbr:"lv",colleges:[{name:"Eastern Michigan",stars:1}],tier:2},
+  {name:"Ryan Tannehill",pos:"QB",team:"Tennessee Titans",abbr:"ten",colleges:[{name:"Texas A&M",stars:1}],tier:2},
+  {name:"Nick Foles",pos:"QB",team:"Philadelphia Eagles",abbr:"phi",colleges:[{name:"Arizona",stars:1}],tier:2},
+  {name:"Tyrod Taylor",pos:"QB",team:"Buffalo Bills",abbr:"buf",colleges:[{name:"Virginia Tech",stars:1}],tier:2},
+  {name:"Bo Nix",pos:"QB",team:"Denver Broncos",abbr:"den",colleges:[{name:"Auburn",stars:2},{name:"Oregon",stars:1}],tier:2},
+  {name:"Cam Ward",pos:"QB",team:"Tennessee Titans",abbr:"ten",colleges:[{name:"Incarnate Word",stars:3},{name:"Washington State",stars:2},{name:"Miami",stars:1}],tier:2},
+  {name:"Spencer Rattler",pos:"QB",team:"New Orleans Saints",abbr:"no",colleges:[{name:"Oklahoma",stars:2},{name:"South Carolina",stars:1}],tier:2},
+  {name:"Michael Penix Jr.",pos:"QB",team:"Atlanta Falcons",abbr:"atl",colleges:[{name:"Indiana",stars:2},{name:"Washington",stars:1}],tier:2},
+  {name:"Malik Willis",pos:"QB",team:"Tennessee Titans",abbr:"ten",colleges:[{name:"Auburn",stars:2},{name:"Liberty",stars:1}],tier:2},
+  {name:"Hendon Hooker",pos:"QB",team:"Detroit Lions",abbr:"det",colleges:[{name:"Virginia Tech",stars:2},{name:"Tennessee",stars:1}],tier:2},
+  // ── HARD (tier 3) ───────────────────────────────────────────────────────
+  {name:"Will Levis",pos:"QB",team:"Tennessee Titans",abbr:"ten",colleges:[{name:"Kentucky",stars:1}],tier:3},
+  {name:"Bailey Zappe",pos:"QB",team:"New England Patriots",abbr:"ne",colleges:[{name:"Western Kentucky",stars:1}],tier:3},
+  {name:"Cooper Rush",pos:"QB",team:"Dallas Cowboys",abbr:"dal",colleges:[{name:"Central Michigan",stars:1}],tier:3},
+  {name:"Sam Howell",pos:"QB",team:"Washington Commanders",abbr:"wsh",colleges:[{name:"North Carolina",stars:1}],tier:3},
+  {name:"Anthony Richardson",pos:"QB",team:"Indianapolis Colts",abbr:"ind",colleges:[{name:"Florida",stars:1}],tier:3},
+  {name:"Mitch Trubisky",pos:"QB",team:"Chicago Bears",abbr:"chi",colleges:[{name:"North Carolina",stars:1}],tier:3},
+  {name:"Josh Rosen",pos:"QB",team:"Arizona Cardinals",abbr:"ari",colleges:[{name:"UCLA",stars:1}],tier:3},
+  {name:"Sam Darnold",pos:"QB",team:"New York Jets",abbr:"nyj",colleges:[{name:"USC",stars:1}],tier:3},
+  {name:"Baker Mayfield",pos:"QB",team:"Cleveland Browns",abbr:"cle",colleges:[{name:"Texas Tech",stars:3},{name:"Texas A&M",stars:2},{name:"Oklahoma",stars:1}],tier:3},
+  {name:"Kyler Murray",pos:"QB",team:"Arizona Cardinals",abbr:"ari",colleges:[{name:"Texas A&M",stars:2},{name:"Oklahoma",stars:1}],tier:3},
+]
+const FORMER=[
+  // ── EASY (tier 1) ───────────────────────────────────────────────────────
+  {name:"Tom Brady",pos:"QB",team:"New England Patriots",abbr:"ne",colleges:[{name:"Michigan",stars:1}],tier:1},
+  {name:"Peyton Manning",pos:"QB",team:"Indianapolis Colts",abbr:"ind",colleges:[{name:"Tennessee",stars:1}],tier:1},
+  {name:"Jerry Rice",pos:"WR",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"Mississippi Valley State",stars:1}],tier:1},
+  {name:"Walter Payton",pos:"RB",team:"Chicago Bears",abbr:"chi",colleges:[{name:"Jackson State",stars:1}],tier:1},
+  {name:"Barry Sanders",pos:"RB",team:"Detroit Lions",abbr:"det",colleges:[{name:"Oklahoma State",stars:1}],tier:1},
+  {name:"Emmitt Smith",pos:"RB",team:"Dallas Cowboys",abbr:"dal",colleges:[{name:"Florida",stars:1}],tier:1},
+  {name:"Randy Moss",pos:"WR",team:"Minnesota Vikings",abbr:"min",colleges:[{name:"Florida State",stars:3},{name:"Duquesne",stars:2},{name:"Marshall",stars:1}],tier:1},
+  {name:"Ray Lewis",pos:"LB",team:"Baltimore Ravens",abbr:"bal",colleges:[{name:"Miami",stars:1}],tier:1},
+  {name:"Deion Sanders",pos:"CB",team:"Dallas Cowboys",abbr:"dal",colleges:[{name:"Florida State",stars:1}],tier:1},
+  {name:"Brett Favre",pos:"QB",team:"Green Bay Packers",abbr:"gb",colleges:[{name:"Southern Miss",stars:1}],tier:1},
+  {name:"Dan Marino",pos:"QB",team:"Miami Dolphins",abbr:"mia",colleges:[{name:"Pittsburgh",stars:1}],tier:1},
+  {name:"John Elway",pos:"QB",team:"Denver Broncos",abbr:"den",colleges:[{name:"Stanford",stars:1}],tier:1},
+  {name:"Joe Montana",pos:"QB",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"Notre Dame",stars:1}],tier:1},
+  {name:"Terrell Owens",pos:"WR",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"Tennessee-Chattanooga",stars:1}],tier:1},
+  {name:"Calvin Johnson",pos:"WR",team:"Detroit Lions",abbr:"det",colleges:[{name:"Georgia Tech",stars:1}],tier:1},
+  {name:"Adrian Peterson",pos:"RB",team:"Minnesota Vikings",abbr:"min",colleges:[{name:"Oklahoma",stars:1}],tier:1},
+  {name:"LaDainian Tomlinson",pos:"RB",team:"Los Angeles Chargers",abbr:"lac",colleges:[{name:"TCU",stars:1}],tier:1},
+  {name:"Brian Urlacher",pos:"LB",team:"Chicago Bears",abbr:"chi",colleges:[{name:"New Mexico",stars:1}],tier:1},
+  {name:"Ed Reed",pos:"S",team:"Baltimore Ravens",abbr:"bal",colleges:[{name:"Miami",stars:1}],tier:1},
+  {name:"Troy Polamalu",pos:"S",team:"Pittsburgh Steelers",abbr:"pit",colleges:[{name:"USC",stars:1}],tier:1},
+  {name:"Marshawn Lynch",pos:"RB",team:"Seattle Seahawks",abbr:"sea",colleges:[{name:"California",stars:1}],tier:1},
+  {name:"Antonio Brown",pos:"WR",team:"Pittsburgh Steelers",abbr:"pit",colleges:[{name:"Central Michigan",stars:1}],tier:1},
+  {name:"Lawrence Taylor",pos:"LB",team:"New York Giants",abbr:"nyg",colleges:[{name:"North Carolina",stars:1}],tier:1},
+  {name:"Reggie White",pos:"DE",team:"Philadelphia Eagles",abbr:"phi",colleges:[{name:"Tennessee",stars:1}],tier:1},
+  {name:"Jim Brown",pos:"RB",team:"Cleveland Browns",abbr:"cle",colleges:[{name:"Syracuse",stars:1}],tier:1},
+  {name:"Steve Smith Sr.",pos:"WR",team:"Carolina Panthers",abbr:"car",colleges:[{name:"Utah",stars:1}],tier:1},
+  {name:"Donovan McNabb",pos:"QB",team:"Philadelphia Eagles",abbr:"phi",colleges:[{name:"Syracuse",stars:1}],tier:1},
+  {name:"Michael Vick",pos:"QB",team:"Atlanta Falcons",abbr:"atl",colleges:[{name:"Virginia Tech",stars:1}],tier:1},
+  {name:"Hines Ward",pos:"WR",team:"Pittsburgh Steelers",abbr:"pit",colleges:[{name:"Georgia",stars:1}],tier:1},
+  {name:"Steve Young",pos:"QB",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"BYU",stars:1}],tier:1},
+  {name:"Marvin Harrison",pos:"WR",team:"Indianapolis Colts",abbr:"ind",colleges:[{name:"Syracuse",stars:1}],tier:1},
+  {name:"Marcus Allen",pos:"RB",team:"Las Vegas Raiders",abbr:"lv",colleges:[{name:"USC",stars:1}],tier:1},
+  {name:"Tim Brown",pos:"WR",team:"Las Vegas Raiders",abbr:"lv",colleges:[{name:"Notre Dame",stars:1}],tier:1},
+  {name:"Ronnie Lott",pos:"CB",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"USC",stars:1}],tier:1},
+  {name:"Dick Butkus",pos:"LB",team:"Chicago Bears",abbr:"chi",colleges:[{name:"Illinois",stars:1}],tier:1},
+  {name:"Michael Strahan",pos:"DE",team:"New York Giants",abbr:"nyg",colleges:[{name:"Texas Southern",stars:1}],tier:1},
+  {name:"Herschel Walker",pos:"RB",team:"Dallas Cowboys",abbr:"dal",colleges:[{name:"Georgia",stars:1}],tier:1},
+  {name:"Reggie Bush",pos:"RB",team:"New Orleans Saints",abbr:"no",colleges:[{name:"USC",stars:1}],tier:1},
+  {name:"Bo Jackson",pos:"RB",team:"Las Vegas Raiders",abbr:"lv",colleges:[{name:"Auburn",stars:1}],tier:1},
+  {name:"Kurt Warner",pos:"QB",team:"Los Angeles Rams",abbr:"lar",colleges:[{name:"Northern Iowa",stars:1}],tier:1},
+  {name:"Cam Newton",pos:"QB",team:"Carolina Panthers",abbr:"car",colleges:[{name:"Florida",stars:3},{name:"Blinn College",stars:2},{name:"Auburn",stars:1}],tier:1},
+  {name:"Russell Wilson",pos:"QB",team:"Seattle Seahawks",abbr:"sea",colleges:[{name:"NC State",stars:2},{name:"Wisconsin",stars:1}],tier:1},
+  // ── MEDIUM (tier 2) ─────────────────────────────────────────────────────
+  {name:"Ricky Williams",pos:"RB",team:"Miami Dolphins",abbr:"mia",colleges:[{name:"Texas",stars:1}],tier:2},
+  {name:"Chad Johnson",pos:"WR",team:"Cincinnati Bengals",abbr:"cin",colleges:[{name:"Langston",stars:2},{name:"Oregon State",stars:1}],tier:2},
+  {name:"Plaxico Burress",pos:"WR",team:"Pittsburgh Steelers",abbr:"pit",colleges:[{name:"Michigan State",stars:1}],tier:2},
+  {name:"Josh McCown",pos:"QB",team:"New York Jets",abbr:"nyj",colleges:[{name:"Sam Houston State",stars:1}],tier:2},
+  {name:"Colt McCoy",pos:"QB",team:"Washington Commanders",abbr:"wsh",colleges:[{name:"Texas",stars:1}],tier:2},
+  {name:"Vince Young",pos:"QB",team:"Tennessee Titans",abbr:"ten",colleges:[{name:"Texas",stars:1}],tier:2},
+  {name:"Kordell Stewart",pos:"QB",team:"Pittsburgh Steelers",abbr:"pit",colleges:[{name:"Colorado",stars:1}],tier:2},
+  {name:"Mark Brunell",pos:"QB",team:"Jacksonville Jaguars",abbr:"jax",colleges:[{name:"Washington",stars:1}],tier:2},
+  {name:"Rex Grossman",pos:"QB",team:"Chicago Bears",abbr:"chi",colleges:[{name:"Florida",stars:1}],tier:2},
+  // ── HARD (tier 3) ───────────────────────────────────────────────────────
+  {name:"Johnny Manziel",pos:"QB",team:"Cleveland Browns",abbr:"cle",colleges:[{name:"Texas A&M",stars:1}],tier:3},
+  {name:"JaMarcus Russell",pos:"QB",team:"Las Vegas Raiders",abbr:"lv",colleges:[{name:"LSU",stars:1}],tier:3},
+  {name:"Ryan Leaf",pos:"QB",team:"Los Angeles Chargers",abbr:"lac",colleges:[{name:"Washington State",stars:1}],tier:3},
+  {name:"Brady Quinn",pos:"QB",team:"Cleveland Browns",abbr:"cle",colleges:[{name:"Notre Dame",stars:1}],tier:3},
+  {name:"Christian Ponder",pos:"QB",team:"Minnesota Vikings",abbr:"min",colleges:[{name:"Florida State",stars:1}],tier:3},
+  {name:"Dwayne Haskins",pos:"QB",team:"Washington Commanders",abbr:"wsh",colleges:[{name:"Ohio State",stars:1}],tier:3},
+  {name:"Alex Smith",pos:"QB",team:"San Francisco 49ers",abbr:"sf",colleges:[{name:"Utah",stars:1}],tier:3},
+  {name:"Trent Dilfer",pos:"QB",team:"Tampa Bay Buccaneers",abbr:"tb",colleges:[{name:"Fresno State",stars:1}],tier:3},
+  {name:"Jim Everett",pos:"QB",team:"Los Angeles Rams",abbr:"lar",colleges:[{name:"Purdue",stars:1}],tier:3},
+  {name:"Neil O'Donnell",pos:"QB",team:"Pittsburgh Steelers",abbr:"pit",colleges:[{name:"Maryland",stars:1}],tier:3},
+  {name:"Quincy Carter",pos:"QB",team:"Dallas Cowboys",abbr:"dal",colleges:[{name:"Georgia",stars:1}],tier:3},
+  {name:"Kyle Boller",pos:"QB",team:"Baltimore Ravens",abbr:"bal",colleges:[{name:"California",stars:1}],tier:3},
+  {name:"Chris Weinke",pos:"QB",team:"Carolina Panthers",abbr:"car",colleges:[{name:"Florida State",stars:1}],tier:3},
+  {name:"Patrick Ramsey",pos:"QB",team:"Washington Commanders",abbr:"wsh",colleges:[{name:"Tulane",stars:1}],tier:3},
+  {name:"Tim Couch",pos:"QB",team:"Cleveland Browns",abbr:"cle",colleges:[{name:"Kentucky",stars:1}],tier:3},
+  {name:"David Carr",pos:"QB",team:"Houston Texans",abbr:"hou",colleges:[{name:"Fresno State",stars:1}],tier:3},
+]
+const COLLEGES=[...new Set(["Akron","Alabama","Alabama A&M","Alabama State","Albany","Alcorn State","Appalachian State","Arizona","Arizona State","Arkansas","Arkansas State","Army","Auburn","Ball State","Baylor","Bethune-Cookman","Boise State","Boston College","Bowling Green","BYU","Buffalo","Cal Poly","California","Central Arkansas","Central Michigan","Charlotte","Cincinnati","Citadel","Clemson","Coastal Carolina","Colorado","Colorado State","Connecticut","Davidson","Delaware","Delaware State","Duke","East Carolina","Eastern Illinois","Eastern Kentucky","Eastern Michigan","Eastern Washington","FIU","Florida","Florida A&M","Florida Atlantic","Florida State","Fordham","Fresno State","Furman","Georgia","Georgia Southern","Georgia State","Georgia Tech","Grambling State","Hampton","Harvard","Hawaii","Houston","Howard","Idaho","Illinois","Illinois State","Indiana","Indiana State","Iowa","Iowa State","Jackson State","Jacksonville State","James Madison","Kansas","Kansas State","Kennesaw State","Kentucky","Lafayette","Lehigh","Liberty","Louisiana","Louisiana Monroe","Louisiana Tech","Louisville","LSU","Maine","Marshall","Maryland","Memphis","Miami","Miami (OH)","Michigan","Michigan State","Middle Tennessee","Minnesota","Mississippi State","Mississippi Valley State","Missouri","Missouri State","Montana","Montana State","Morgan State","Murray State","Navy","NC State","Nebraska","Nevada","New Mexico","New Mexico State","North Carolina","North Carolina A&T","North Dakota State","North Texas","Northern Arizona","Northern Illinois","Northern Iowa","Northwestern","Notre Dame","Ohio","Ohio State","Oklahoma","Oklahoma State","Old Dominion","Ole Miss","Oregon","Oregon State","Penn State","Pittsburgh","Prairie View A&M","Purdue","Rhode Island","Rice","Richmond","Rutgers","Sacramento State","Sam Houston State","San Diego State","San Jose State","SMU","South Alabama","South Carolina","South Dakota","South Dakota State","Southeast Missouri State","Southern","Southern Illinois","Southern Miss","Stanford","Stony Brook","Syracuse","TCU","Temple","Tennessee","Tennessee State","Tennessee-Chattanooga","Texas","Texas A&M","Texas Southern","Texas State","Texas Tech","Toledo","Towson","Troy","Tulane","Tulsa","UAB","UC Davis","UCF","UCLA","UNLV","USC","Utah","Utah State","UTEP","UTSA","Vanderbilt","Villanova","Virginia","Virginia Tech","Wake Forest","Washington","Washington State","Weber State","West Alabama","West Georgia","West Virginia","Western Carolina","Western Illinois","Western Kentucky","Western Michigan","William & Mary","Wisconsin","Wofford","Wyoming","Yale","Youngstown State","Abilene Christian","Adams State","Angelo State","Ashland","Bloomsburg","Bryant","Butler Community College","Central Connecticut","Central Missouri","Chadron State","Coffeyville Community College","Colorado Mesa","Concordia","Copiah-Lincoln Community College","Drake","Duquesne","East Mississippi Community College","Ferris State","Findlay","Fort Valley State","Garden City Community College","Grand Valley State","Hardin-Simmons","Hinds Community College","Incarnate Word","Indiana (PA)","Iowa Western Community College","Itawamba Community College","John Carroll","Kutztown","Lake Erie","Marist","Mary Hardin-Baylor","Michigan Tech","Midwestern State","Miles College","Minnesota State Mankato","Minot State","Missouri Western","Monmouth","Mount Union","Northern Michigan","Northwest Mississippi Community College","Northwest Missouri State","Pittsburg State","Presbyterian","Robert Morris","Sacred Heart","Saginaw Valley State","Shippensburg","Sioux Falls","Slippery Rock","South Dakota Mines","St. Francis (PA)","St. John's (MN)","Stetson","Stillman College","Tarleton State","Texas A&M-Commerce","Tiffin","Tuskegee","Valdosta State","Valparaiso","Walsh","Wayne State","West Georgia","Winona State","Wisconsin-Oshkosh","Wisconsin-Whitewater","Langston","Blinn College","Duquesne","Reedley College"])].sort();
+
+const DL={1:'Easy',2:'Medium',3:'Hard',4:'Very Hard'};
+const DC={1:'diff-1',2:'diff-2',3:'diff-3',4:'diff-4'};
+
+// helpers
+function maxStars(p){return Math.max(...p.colleges.map(c=>c.stars));}
+function totalMaxStars(){return players.reduce((s,p)=>s+maxStars(p),0);}
+function starsStr(n,filled){return '★'.repeat(filled)+'☆'.repeat(n-filled);}
+
+function seededRng(seed){let s=seed>>>0;return()=>{s=Math.imul(1664525,s)+1013904223>>>0;return s/0x100000000};}
+function seededShuffle(arr,seed){const rng=seededRng(seed),a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function getDayNum(){const s=new Date('2025-01-01'),t=new Date();t.setHours(0,0,0,0);return Math.max(0,Math.floor((t-s)/86400000));}
+function getDailyPlayers(){
+  const d=getDayNum();
+  // 5 easy / 3 medium / 2 hard | 7 active / 3 retired
+  // Active: 3 easy + 2 medium + 2 hard | Retired: 2 easy + 1 medium
+  // Every 3rd day (d%3===0): one hard slot is a multi-school player
+  const cur=t=>CURRENT.filter(p=>p.tier===t);
+  const fmr=t=>FORMER.filter(p=>p.tier===t);
+  const ALL=[...CURRENT.map(p=>({...p,era:'current'})),...FORMER.map(p=>({...p,era:'former'}))];
+  const useMulti=(d%3===0);
+  let active,retired;
+  if(useMulti){
+    const mp=seededShuffle(ALL.filter(p=>p.multi),d*97+1)[0];
+    if(mp&&mp.era==='current'){
+      active=seededShuffle(cur(1),d*7+1).slice(0,3).concat(seededShuffle(cur(2),d*11+2).slice(0,2),[{...mp,era:'current'}],seededShuffle(cur(3).filter(p=>!p.multi),d*17+3).slice(0,1).map(p=>({...p,era:'current'})));
+      retired=seededShuffle(fmr(1),d*7+5).slice(0,2).concat(seededShuffle(fmr(2),d*11+6).slice(0,1)).map(p=>({...p,era:'former'}));
+    }else if(mp){
+      active=seededShuffle(cur(1),d*7+1).slice(0,3).concat(seededShuffle(cur(2),d*11+2).slice(0,2),seededShuffle(cur(3),d*17+3).slice(0,2)).map(p=>({...p,era:'current'}));
+      retired=seededShuffle(fmr(1),d*7+5).slice(0,2).map(p=>({...p,era:'former'})).concat([{...mp,era:'former'}]);
+    }else{
+      active=seededShuffle(cur(1),d*7+1).slice(0,3).concat(seededShuffle(cur(2),d*11+2).slice(0,2),seededShuffle(cur(3),d*17+3).slice(0,2)).map(p=>({...p,era:'current'}));
+      retired=seededShuffle(fmr(1),d*7+5).slice(0,2).concat(seededShuffle(fmr(2),d*11+6).slice(0,1)).map(p=>({...p,era:'former'}));
+    }
+  }else{
+    active=seededShuffle(cur(1),d*7+1).slice(0,3).concat(seededShuffle(cur(2),d*11+2).slice(0,2),seededShuffle(cur(3),d*17+3).slice(0,2)).map(p=>({...p,era:'current'}));
+    retired=seededShuffle(fmr(1),d*7+5).slice(0,2).concat(seededShuffle(fmr(2),d*11+6).slice(0,1)).map(p=>({...p,era:'former'}));
+  }
+  return seededShuffle(active.slice(0,7).concat(retired.slice(0,3)),d*31+5);
+}
+function norm(s){return s.trim().toLowerCase().replace(/[^a-z0-9 ]/g,'');}
+
+let players=getDailyPlayers();
+// state: {attempt, solved, revealed, starsEarned}
+let states=players.map(()=>({attempt:null,solved:false,revealed:false,starsEarned:0}));
+let activeIdx=0,input='',suggestions=[],shaking=null,shakTimer=null;
+let gameOver=false,showModal=false,copied=false,copyTimer=null,hiSug=0,loaded=false,confirmIdx=null;
+
+function totalEarned(){return states.reduce((s,st)=>s+st.starsEarned,0);}
+
+function loadState(){
+  try{const raw=localStorage.getItem('herschel-'+getDayNum());if(raw){const s=JSON.parse(raw);states=s.states;gameOver=s.gameOver;if(!gameOver){const f=states.findIndex(x=>!x.solved&&!x.revealed);if(f!==-1)activeIdx=f;}if(gameOver)showModal=true;}}catch(e){}
+  loaded=true;render();
+}
+function saveState(){if(!loaded)return;try{localStorage.setItem('herschel-'+getDayNum(),JSON.stringify({states,gameOver}));}catch(e){}}
+function checkGameOver(){if(states.every(s=>s.solved||s.revealed)){setTimeout(()=>{gameOver=true;showModal=true;saveState();render();},900);}}
+
+function submitGuess(guess){
+  const trimmed=(guess||'').trim();if(!trimmed||gameOver)return;
+  const st=states[activeIdx];if(st.solved||st.revealed)return;
+  const p=players[activeIdx];
+  // check against all valid colleges
+  const match=p.colleges.find(c=>norm(trimmed)===norm(c.name));
+  const isOk=!!match;
+  states[activeIdx]={attempt:trimmed,solved:isOk,revealed:!isOk,starsEarned:isOk?match.stars:0};
+  input='';suggestions=[];hiSug=0;
+  if(!isOk){shaking=activeIdx;if(shakTimer)clearTimeout(shakTimer);shakTimer=setTimeout(()=>{shaking=null;render();},420);}
+  saveState();
+  const ni=states.findIndex((s,i)=>i!==activeIdx&&!s.solved&&!s.revealed);
+  if(ni!==-1)setTimeout(()=>{activeIdx=ni;render(true);},700);
+  checkGameOver();render();
+}
+
+function giveUp(idx,e){e.stopPropagation();confirmIdx=idx;renderConfirm();}
+function doGiveUp(){
+  const i=confirmIdx;confirmIdx=null;
+  states[i]={attempt:null,solved:false,revealed:true,starsEarned:0};
+  saveState();
+  const ni=states.findIndex((s,j)=>j!==i&&!s.solved&&!s.revealed);
+  if(ni!==-1)activeIdx=ni;
+  checkGameOver();renderConfirm();render();
+}
+function cancelGiveUp(){confirmIdx=null;renderConfirm();}
+function renderConfirm(){
+  const el=document.getElementById('confirm-portal');
+  if(confirmIdx===null){el.innerHTML='';return;}
+  const p=players[confirmIdx];
+  const mx=maxStars(p);
+  const stakesTxt=mx>1?` (worth up to ${starsStr(mx,mx)})`:'';
+  el.innerHTML=`<div class="confirm-overlay"><div class="confirm-box"><div class="confirm-title">Give Up?</div><div class="confirm-sub">You'll see the answer for <span class="confirm-name">${p.name}</span>${stakesTxt} — counts as a miss.</div><div class="confirm-btns"><button class="confirm-no" onclick="cancelGiveUp()">Cancel</button><button class="confirm-yes" onclick="doGiveUp()">Give Up</button></div></div></div>`;
+}
+
+function selectCard(i){if(!states[i].solved&&!states[i].revealed){activeIdx=i;input='';suggestions=[];hiSug=0;render(true);}}
+function handleInput(val){
+  input=val;
+  if(val.length>=1){
+    const q=norm(val);
+    const exact=COLLEGES.filter(c=>norm(c).includes(q));
+    const fuzzy=COLLEGES.filter(c=>{
+      if(norm(c).includes(q))return false;
+      const s=norm(c);let si=0;
+      for(let qi=0;qi<q.length;qi++){si=s.indexOf(q[qi],si);if(si===-1)return false;si++;}
+      return true;
+    });
+    suggestions=exact.concat(fuzzy).slice(0,8);
+    hiSug=0;
+  }else suggestions=[];
+  renderSugg();
+}
+function handleKey(e){
+  if(e.key==='Enter'){e.preventDefault();submitGuess(suggestions.length>0?suggestions[hiSug]:input);}
+  else if(e.key==='ArrowDown'){e.preventDefault();hiSug=Math.min(hiSug+1,suggestions.length-1);renderSugg();}
+  else if(e.key==='ArrowUp'){e.preventDefault();hiSug=Math.max(hiSug-1,0);renderSugg();}
+  else if(e.key==='Escape'){suggestions=[];renderSugg();}
+}
+function renderSugg(){
+  const box=document.getElementById('sug-box');if(!box)return;
+  if(!suggestions.length){box.innerHTML='';box.style.display='none';return;}
+  box.style.display='block';
+  box.innerHTML='<div class="suggestions">'+suggestions.map((s,i)=>`<div class="sug${i===hiSug?' hi':''}" onmousedown="event.preventDefault();submitGuess('${s.replace(/'/g,"\\'")}')">${s}</div>`).join('')+'</div>';
+}
+
+function footballSVG(sz){return`<svg width="${sz}" height="${sz}" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg"><ellipse cx="20" cy="20" rx="14" ry="9" fill="#8B5228" stroke="#C4823A" stroke-width="1.5"/><ellipse cx="20" cy="20" rx="14" ry="9" fill="url(#fg${sz})" opacity=".6"/><line x1="7" y1="20" x2="33" y2="20" stroke="#C4823A" stroke-width="1.2" opacity=".7"/><line x1="20" y1="11.5" x2="20" y2="28.5" stroke="#C4823A" stroke-width="1.2" opacity=".7"/><line x1="16" y1="13" x2="16" y2="27" stroke="#C4823A" stroke-width=".8" opacity=".5"/><line x1="24" y1="13" x2="24" y2="27" stroke="#C4823A" stroke-width=".8" opacity=".5"/><defs><linearGradient id="fg${sz}" x1="6" y1="11" x2="34" y2="29" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#E8A96A" stop-opacity=".5"/><stop offset="1" stop-color="#5C3418" stop-opacity=".2"/></linearGradient></defs></svg>`;}
+
+function getShareText(){
+  const d=getDayNum(),earned=totalEarned(),maxS=totalMaxStars();
+  const em=states.map((st,i)=>{
+    if(!st.solved)return'❌';
+    const mx=maxStars(players[i]);
+    if(mx===3)return st.starsEarned===3?'🌟':st.starsEarned===2?'⭐':'✅';
+    if(mx===2)return st.starsEarned===2?'⭐':'✅';
+    return'✅';
+  }).join('');
+  return `HERSCHEL 🏈 — Day ${d}\n${earned}/${maxS} ⭐\n\n${em}\n\nherschel.game`;
+}
+function handleCopy(){navigator.clipboard.writeText(getShareText()).then(()=>{copied=true;render();if(copyTimer)clearTimeout(copyTimer);copyTimer=setTimeout(()=>{copied=false;render();},2500);}).catch(()=>{});}
+
+function render(focusInput){
+  const scrollY=window.scrollY;
+  const earned=totalEarned(),maxS=totalMaxStars();
+  const doneN=states.filter(s=>s.solved||s.revealed).length;
+
+  const cardsHtml=players.map((p,i)=>{
+    const st=states[i];
+    const mx=maxStars(p);
+    const isActive=i===activeIdx&&!st.solved&&!st.revealed;
+    const cls='card'+(isActive?' active':'')+(st.solved?' solved':'')+(st.revealed?' revealed':'')+(shaking===i?' shaking':'');
+
+    // stars row — shows potential stars before answer, earned stars after
+    let starsHtml='';
+    if(mx>1&&!st.solved&&!st.revealed){
+      starsHtml=`<div class="stars-row"><span class="star" style="color:var(--star)">${starsStr(mx,0)}</span><span class="star-label">up to ${mx} stars</span></div>`;
+    }
+
+    let bottom='';
+    if(st.solved){
+      const earnedStars=st.starsEarned;
+      const starDisplay=`<span class="answer-stars" style="color:var(--star)">${starsStr(mx,earnedStars)}</span>`;
+      let note='';
+      if(mx>1&&earnedStars<mx){
+        // they got a correct answer but not the max — show the harder answer
+        const harder=p.colleges.find(c=>c.stars>earnedStars);
+        note=`<div class="answer-note">★ ${harder.stars}-star answer: ${harder.name}</div>`;
+      }
+      bottom=`<div class="answer-area"><div class="answer ok">✓ ${st.attempt}${starDisplay}</div>${note}</div>`;
+    }else if(st.revealed){
+      const wl=st.attempt?`<div class="guess-wrong">${st.attempt}</div>`:'';
+      const allColleges=p.colleges.map(c=>`${starsStr(c.stars,0)} ${c.name}`).join(' · ');
+      bottom=`<div class="answer-area">${wl}<div class="answer bad">✗ ${p.colleges[p.colleges.length-1].name}</div>${mx>1?`<div class="answer-note">${allColleges}</div>`:''}</div>`;
+    }else{
+      bottom=`<div class="card-footer"><div class="one-guess-label"><div class="og-dot"></div>1 guess</div><button class="giveup-btn" onclick="giveUp(${i},event)">Give Up</button></div>`;
+    }
+
+    return `<div class="${cls}" onclick="selectCard(${i})">
+      <span class="card-num">${i+1}</span>
+      <div class="card-top"><span class="pos">${p.pos}</span><div class="badges"><span class="era ${p.era==='current'?'era-current':'era-former'}">${p.era==='current'?'⚡ Active':'⭐ Legend'}</span><span class="diff ${DC[p.tier]}">${DL[p.tier]}</span></div></div>
+      <div class="pname">${p.name}</div>
+      <div class="team-row"><img class="team-logo" src="${LOGO(p.abbr)}" onerror="this.style.display='none'" loading="lazy"/><span class="pteam">${p.team}</span></div>
+      ${starsHtml}${bottom}
+    </div>`;
+  }).join('');
+
+  let inputHtml='';
+  if(!gameOver){
+    const cp=players[activeIdx];
+    const cpMx=cp?maxStars(cp):1;
+    const stakeHint=cp&&cpMx>1?`<span style="color:var(--star);margin-left:.3rem">${starsStr(cpMx,0)} up to ${cpMx} stars</span>`:'';
+    inputHtml=`<div class="input-area"><div class="input-inner">
+      <div class="guessing-for">Guessing for: <span class="gname">${cp?cp.name:'—'}</span>${cp?`<span class="diff ${DC[cp.tier]}" style="margin-left:.3rem">${DL[cp.tier]}</span>`:''} ${stakeHint}</div>
+      <div class="input-row">
+        <div id="sug-box" style="position:absolute;bottom:calc(100% + 6px);left:0;right:98px;z-index:200;display:none"></div>
+        <input id="cinput" class="cinput" type="text" placeholder="Type a college name..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="handleInput(this.value)" onkeydown="handleKey(event)"/>
+        <button class="sbtn" onmousedown="event.preventDefault();submitGuess(suggestions.length>0?suggestions[hiSug]:document.getElementById('cinput').value)">Submit</button>
+      </div>
+      <div class="meta-row"><span style="color:var(--text-dim)">1 guess per player</span><span style="color:var(--text-mute)">·</span><span>${doneN}/10 complete</span><span style="color:var(--text-mute)">·</span><span style="color:var(--star)">${earned}/${maxS} ⭐</span></div>
+    </div></div>`;
+  }
+
+  let modalHtml='';
+  if(showModal){
+    const em=states.map((st,i)=>{
+      if(!st.solved)return'❌';
+      const mx=maxStars(players[i]);
+      if(mx===3)return st.starsEarned===3?'🌟':st.starsEarned===2?'⭐':'✅';
+      if(mx===2)return st.starsEarned===2?'⭐':'✅';
+      return'✅';
+    }).join(' ');
+    const rows=players.map((p,i)=>{
+      const st=states[i];
+      const ok=st.solved;
+      const mx=maxStars(p);
+      const starDisp=ok?`<span class="rc-stars" style="color:var(--star)">${starsStr(mx,st.starsEarned)}</span>`:'';
+      const college=ok?st.attempt:p.colleges[p.colleges.length-1].name;
+      return`<div class="res-row"><div class="res-left"><img class="res-logo" src="${LOGO(p.abbr)}" onerror="this.style.display='none'" loading="lazy"/><span class="rp">${p.name}</span></div><div class="res-right"><span class="rc ${ok?'ok':'bad'}">${college}</span>${starDisp}</div></div>`;
+    }).join('');
+    modalHtml=`<div class="overlay" id="ov" onclick="if(event.target.id==='ov'){showModal=false;render();}"><div class="modal">
+      <div class="modal-logo-row">${footballSVG(26)}<div class="modal-title">Herschel</div>${footballSVG(26)}</div>
+      <div class="modal-day">Day ${getDayNum()} · ${new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})}</div>
+      <div class="modal-score"><span class="sc-n">${earned}</span><span class="sc-d"> / ${maxS}</span></div>
+      <div class="modal-score-label">stars earned</div>
+      <div class="emoji-row">${em}</div>
+      <div class="modal-legend"><span>🌟 Max stars</span><span>⭐ Partial</span><span>✅ Correct</span><span>❌ Missed</span></div>
+      <div class="res-list">${rows}</div>
+      <button class="share-btn" onclick="handleCopy()">${copied?'✓ Copied!':'📋 Share Results'}</button>
+      <div class="next-txt">New puzzle tomorrow at midnight</div>
+    </div></div>`;
+  }
+
+  const viewLink=gameOver?`<span class="hm-link" onclick="showModal=true;render()">View Results</span>`:'';
+  document.getElementById('app').innerHTML=`
+    <div class="header">
+      <div class="logo-row">${footballSVG(34)}<div class="title">Herschel</div>${footballSVG(34)}</div>
+      <div class="subtitle">Name the college · 10 NFL players · 1 guess each</div>
+      <div class="header-meta"><span>Day <span class="hm-val">${getDayNum()}</span></span><span style="color:var(--star)">⭐ <span class="hm-val">${earned}</span> / ${maxS}</span>${viewLink}</div>
+      <div class="diff-legend"><span class="diff diff-1">🟢 Easy</span><span class="diff diff-2">🟡 Medium</span><span class="diff diff-3">🟠 Hard</span></div>
+    </div>
+    <div class="grid">${cardsHtml}</div>
+    ${inputHtml}${modalHtml}
+  `;
+  window.scrollTo(0,scrollY);
+  const inp=document.getElementById('cinput');
+  if(inp){inp.value=input;if(focusInput){inp.focus();inp.setSelectionRange(input.length,input.length);}renderSugg();}
+}
+
+render();
+loadState();
+</script>
+</body>
+</html>
