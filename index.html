@@ -287,29 +287,42 @@ function getDailyPlayers(){
   const d=getDayNum();
   // 5 easy / 3 medium / 2 hard | 7 active / 3 retired
   // Active: 3 easy + 2 medium + 2 hard | Retired: 2 easy + 1 medium
-  // Every 3rd day (d%3===0): one hard slot is a multi-school player
-  const cur=t=>CURRENT.filter(p=>p.tier===t);
-  const fmr=t=>FORMER.filter(p=>p.tier===t);
+  // Multi-school players are pulled from ALL tiers (any player with 2+ colleges)
+  // and are ONLY ever shown on a designated day (every 3rd day). All other
+  // pools exclude them entirely so they can never sneak in on off days.
+  const isMulti=p=>p.colleges.length>1;
+  const cur=t=>CURRENT.filter(p=>p.tier===t&&!isMulti(p));
+  const fmr=t=>FORMER.filter(p=>p.tier===t&&!isMulti(p));
   const ALL=[...CURRENT.map(p=>({...p,era:'current'})),...FORMER.map(p=>({...p,era:'former'}))];
-  const useMulti=(d%3===0);
-  let active,retired;
-  if(useMulti){
-    const mp=seededShuffle(ALL.filter(p=>p.multi),d*97+1)[0];
-    if(mp&&mp.era==='current'){
-      active=seededShuffle(cur(1),d*7+1).slice(0,3).concat(seededShuffle(cur(2),d*11+2).slice(0,2),[{...mp,era:'current'}],seededShuffle(cur(3).filter(p=>!p.multi),d*17+3).slice(0,1).map(p=>({...p,era:'current'})));
-      retired=seededShuffle(fmr(1),d*7+5).slice(0,2).concat(seededShuffle(fmr(2),d*11+6).slice(0,1)).map(p=>({...p,era:'former'}));
-    }else if(mp){
-      active=seededShuffle(cur(1),d*7+1).slice(0,3).concat(seededShuffle(cur(2),d*11+2).slice(0,2),seededShuffle(cur(3),d*17+3).slice(0,2)).map(p=>({...p,era:'current'}));
-      retired=seededShuffle(fmr(1),d*7+5).slice(0,2).map(p=>({...p,era:'former'})).concat([{...mp,era:'former'}]);
+  const multiPool=ALL.filter(isMulti);
+
+  // Fixed (day-independent) shuffle order per pool. Each day advances a
+  // rotating window through that order, so a player can't reappear until
+  // the whole pool has cycled through - no more clustering/back-to-back repeats.
+  const curEasyOrder=seededShuffle(cur(1),1001);
+  const curMedOrder=seededShuffle(cur(2),1002);
+  const curHardOrder=seededShuffle(cur(3),1003);
+  const fmrEasyOrder=seededShuffle(fmr(1),1004);
+  const fmrMedOrder=seededShuffle(fmr(2),1005);
+  const multiOrder=seededShuffle(multiPool,1006);
+  const pick=(order,idx,k)=>{const N=order.length;if(!N)return[];const out=[];for(let i=0;i<k;i++)out.push(order[(idx*k+i)%N]);return out;};
+
+  let active=pick(curEasyOrder,d,3).concat(pick(curMedOrder,d,2)).map(p=>({...p,era:'current'}));
+  let hardActive=pick(curHardOrder,d,2).map(p=>({...p,era:'current'}));
+  let retired=pick(fmrEasyOrder,d,2).concat(pick(fmrMedOrder,d,1)).map(p=>({...p,era:'former'}));
+
+  if(d%3===0&&multiOrder.length){
+    const mp=pick(multiOrder,Math.floor(d/3),1)[0];
+    if(mp.era==='current'){
+      hardActive=[{...mp,era:'current'}].concat(hardActive.slice(0,1));
     }else{
-      active=seededShuffle(cur(1),d*7+1).slice(0,3).concat(seededShuffle(cur(2),d*11+2).slice(0,2),seededShuffle(cur(3),d*17+3).slice(0,2)).map(p=>({...p,era:'current'}));
-      retired=seededShuffle(fmr(1),d*7+5).slice(0,2).concat(seededShuffle(fmr(2),d*11+6).slice(0,1)).map(p=>({...p,era:'former'}));
+      retired=retired.slice(0,2).concat([{...mp,era:'former'}]);
     }
-  }else{
-    active=seededShuffle(cur(1),d*7+1).slice(0,3).concat(seededShuffle(cur(2),d*11+2).slice(0,2),seededShuffle(cur(3),d*17+3).slice(0,2)).map(p=>({...p,era:'current'}));
-    retired=seededShuffle(fmr(1),d*7+5).slice(0,2).concat(seededShuffle(fmr(2),d*11+6).slice(0,1)).map(p=>({...p,era:'former'}));
   }
-  return seededShuffle(active.slice(0,7).concat(retired.slice(0,3)),d*31+5);
+
+  active=active.concat(hardActive).slice(0,7);
+  retired=retired.slice(0,3);
+  return seededShuffle(active.concat(retired),d*31+5);
 }
 function norm(s){return s.trim().toLowerCase().replace(/[^a-z0-9 ]/g,'');}
 
@@ -322,10 +335,10 @@ let gameOver=false,showModal=false,copied=false,copyTimer=null,hiSug=0,loaded=fa
 function totalEarned(){return states.reduce((s,st)=>s+st.starsEarned,0);}
 
 function loadState(){
-  try{const raw=localStorage.getItem('herschel-'+getDayNum());if(raw){const s=JSON.parse(raw);states=s.states;gameOver=s.gameOver;if(!gameOver){const f=states.findIndex(x=>!x.solved&&!x.revealed);if(f!==-1)activeIdx=f;}if(gameOver)showModal=true;}}catch(e){}
+  try{const raw=localStorage.getItem('herschel-v2-'+getDayNum());if(raw){const s=JSON.parse(raw);states=s.states;gameOver=s.gameOver;if(!gameOver){const f=states.findIndex(x=>!x.solved&&!x.revealed);if(f!==-1)activeIdx=f;}if(gameOver)showModal=true;}}catch(e){}
   loaded=true;render();
 }
-function saveState(){if(!loaded)return;try{localStorage.setItem('herschel-'+getDayNum(),JSON.stringify({states,gameOver}));}catch(e){}}
+function saveState(){if(!loaded)return;try{localStorage.setItem('herschel-v2-'+getDayNum(),JSON.stringify({states,gameOver}));}catch(e){}}
 function checkGameOver(){if(states.every(s=>s.solved||s.revealed)){setTimeout(()=>{gameOver=true;showModal=true;saveState();render();},900);}}
 
 function submitGuess(guess){
